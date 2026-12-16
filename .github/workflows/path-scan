@@ -1,0 +1,26 @@
+name: path-scan
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  personal-paths:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Look for personal paths
+        env:
+          PATTERN: '/(home|Users)/(?!(runner|user|username|app|Shared)(?![\w.-]))[\w.-]+|(?i:[a-z]:(\\{1,2}|/)Users(\\{1,2}|/)[\w.-]+)'
+        run: |
+          rc=0
+          git grep -nIP "$PATTERN" || rc=$?
+          case $rc in
+            0) echo "::error::Personal paths found, see the lines above"; exit 1 ;;
+            1) echo "No personal paths found" ;;
+            *) exit $rc ;;
+          esac
